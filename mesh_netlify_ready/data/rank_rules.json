@@ -1,0 +1,10 @@
+{
+  "relay": {
+    "posts": 3,
+    "comments": 5
+  },
+  "gateway": {
+    "posts": 10,
+    "comments": 20
+  }
+}

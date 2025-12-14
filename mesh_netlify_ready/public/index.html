@@ -1,0 +1,2446 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>MESH://PROTOCOL::ZERO - Decentralized Communication Network</title>
+<style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Courier New', monospace;
+            background: var(--bg);
+            color: var(--fg);
+            overflow-x: hidden;
+        }
+
+        /* Matrix Rain Effect */
+        #matrix-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            opacity: 0.2;
+        }
+
+        .scanlines {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: repeating-linear-gradient(
+                0deg,
+                rgba(0, 255, 65, 0.03),
+                rgba(0, 255, 65, 0.03) 1px,
+                transparent 1px,
+                transparent 2px
+            );
+            pointer-events: none;
+            z-index: 1000;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            position: relative;
+            z-index: 1;
+        }
+
+        header {
+            border: 2px solid #00ff41;
+            padding: 20px;
+            margin-bottom: 30px;
+            background: rgba(0, 20, 40, 0.9);
+            box-shadow: 0 0 20px rgba(0, 255, 65, 0.3);
+        }
+
+        h1 {
+            font-size: 2.5em;
+            text-shadow: 0 0 10px #00ff41;
+            margin-bottom: 10px;
+        }
+
+        .glitch { animation: glitch 3s infinite; }
+
+        @keyframes glitch {
+            0%, 90%, 100% { transform: translate(0); }
+            92% { transform: translate(-2px, 2px); }
+            94% { transform: translate(2px, -2px); }
+            96% { transform: translate(-2px, -2px); }
+        }
+
+        .subtitle { color: #00cc33; font-size: 1.2em; }
+
+        /* Visitor Counter */
+        .visitor-stats {
+            display: flex;
+            gap: 20px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .visitor-badge {
+            background: rgba(0, 255, 65, 0.1);
+            border: 1px solid var(--border);
+            padding: 8px 15px;
+            font-size: 0.9em;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .visitor-badge .counter {
+            color: #ff0066;
+            font-weight: bold;
+            text-shadow: 0 0 5px #ff0066;
+        }
+
+        nav {
+            display: flex;
+            gap: 20px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        nav button {
+            background: transparent;
+            color: var(--fg);
+            border: 1px solid var(--border);
+            padding: 10px 20px;
+            cursor: pointer;
+            font-family: 'Courier New', monospace;
+            font-size: 1em;
+            transition: all 0.3s;
+        }
+
+        nav button:hover, nav button.active {
+            background: #00ff41;
+            color: #0a0e27;
+            box-shadow: 0 0 15px #00ff41;
+        }
+
+        .page {
+            display: none;
+            animation: fadeIn 0.5s;
+        }
+
+        .page.active { display: block; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .terminal-box {
+            border: 2px solid #00ff41;
+            padding: 20px;
+            margin: 20px 0;
+            background: rgba(0, 20, 40, 0.95);
+            position: relative;
+        }
+
+        .terminal-header {
+            color: #00cc33;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+        }
+
+        .terminal-header::before {
+            content: "root@mesh:~$ ";
+            color: #ff0066;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin: 20px 0;
+        }
+
+        .card {
+            border: 1px solid var(--border);
+            padding: 20px;
+            background: rgba(0, 40, 60, 0.8);
+            transition: all 0.3s;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 5px 20px rgba(0, 255, 65, 0.4);
+        }
+
+        .card h3 {
+            color: var(--accent);
+            margin-bottom: 10px;
+            font-size: 1.2em;
+        }
+
+        .ascii-art {
+            color: var(--fg);
+            font-size: 0.7em;
+            line-height: 1.2;
+            white-space: pre;
+            margin: 20px 0;
+            text-align: center;
+        }
+
+        .highlight {
+            color: #ff0066;
+            text-shadow: 0 0 5px #ff0066;
+        }
+
+        .feature-list { list-style: none; padding-left: 0; }
+        .feature-list li::before { content: "► "; color: #ff0066; }
+        .feature-list li { margin: 10px 0; padding-left: 20px; }
+
+        .use-case {
+            border-left: 3px solid #00ccff;
+            padding-left: 20px;
+            margin: 20px 0;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            flex-wrap: wrap;
+            margin: 30px 0;
+        }
+
+        .stat-box {
+            text-align: center;
+            padding: 20px;
+            border: 1px solid var(--border);
+            min-width: 150px;
+            margin: 10px;
+            background: rgba(0, 20, 40, 0.8);
+        }
+
+        .stat-number {
+            font-size: 2em;
+            color: #ff0066;
+            text-shadow: 0 0 10px #ff0066;
+        }
+
+        .blinking { animation: blink 1.5s infinite; }
+
+        @keyframes blink {
+            0%, 50%, 100% { opacity: 1; }
+            25%, 75% { opacity: 0.3; }
+        }
+
+        .info-section {
+            background: rgba(0, 255, 65, 0.05);
+            border: 2px solid #00ccff;
+            padding: 30px;
+            margin: 20px 0;
+        }
+
+        .info-section h2 {
+            color: var(--accent);
+            margin-bottom: 15px;
+            font-size: 1.8em;
+        }
+
+        .hero-text {
+            font-size: 1.3em;
+            line-height: 1.6;
+            margin: 20px 0;
+        }
+
+        code {
+            background: rgba(0, 0, 0, 0.5);
+            padding: 2px 6px;
+            border: 1px solid var(--border);
+            color: var(--accent);
+        }
+
+        /* Blog System Styles */
+        .blog-container { max-width: 900px; margin: 0 auto; }
+
+        .auth-section {
+            border: 2px solid #ff0066;
+            padding: 25px;
+            background: rgba(255, 0, 102, 0.05);
+            margin-bottom: 30px;
+        }
+
+        .auth-section h3 { color: #ff0066; margin-bottom: 15px; }
+
+        .form-group { margin: 15px 0; }
+        .form-group label { display: block; color: var(--fg); margin-bottom: 5px; }
+
+        .form-group input,
+        .form-group textarea {
+            width: 100%;
+            padding: 10px;
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid var(--border);
+            color: var(--fg);
+            font-family: 'Courier New', monospace;
+        }
+
+        .form-group textarea { min-height: 150px; resize: vertical; }
+
+        .btn {
+            background: transparent;
+            color: var(--fg);
+            border: 1px solid var(--border);
+            padding: 10px 20px;
+            cursor: pointer;
+            font-family: 'Courier New', monospace;
+            margin-right: 10px;
+            transition: all 0.3s;
+        }
+
+        .btn:hover {
+            background: #00ff41;
+            color: #0a0e27;
+            box-shadow: 0 0 15px #00ff41;
+        }
+
+        .btn-danger { border-color: #ff0066; color: #ff0066; }
+
+        .btn-danger:hover {
+            background: #ff0066;
+            color: #0a0e27;
+            box-shadow: 0 0 15px #ff0066;
+        }
+
+        .blog-post {
+            border: 1px solid var(--border);
+            padding: 20px;
+            background: rgba(0, 40, 60, 0.8);
+            margin-bottom: 20px;
+        }
+
+        .blog-post-header {
+            border-bottom: 1px solid #00ff41;
+            padding-bottom: 10px;
+            margin-bottom: 15px;
+        }
+
+        .blog-post-title { color: var(--accent); font-size: 1.5em; margin-bottom: 8px; }
+        .blog-post-meta { color: #00cc33; font-size: 0.9em; }
+        .blog-post-content { color: var(--fg); line-height: 1.8; margin: 15px 0; }
+
+        .comments-section {
+            margin-top: 20px;
+            padding-top: 15px;
+            border-top: 1px solid rgba(0, 255, 65, 0.3);
+        }
+
+        .comment {
+            background: rgba(0, 0, 0, 0.3);
+            border-left: 2px solid #ff0066;
+            padding: 10px;
+            margin: 10px 0;
+        }
+
+        .comment-author {
+            color: #ff0066;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .comment-text { color: #00cc33; }
+        .comment-time { color: #666; font-size: 0.8em; margin-top: 5px; }
+
+        .user-info {
+            background: rgba(0, 255, 65, 0.1);
+            border: 1px solid var(--border);
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+
+        .user-info .username {
+            color: #ff0066;
+            font-size: 1.2em;
+            font-weight: bold;
+        }
+
+        /* About section */
+        .profile-section {
+            display: flex;
+            gap: 30px;
+            align-items: flex-start;
+            margin: 30px 0;
+            flex-wrap: wrap;
+        }
+
+        .profile-avatar {
+            width: 150px;
+            height: 150px;
+            border: 3px solid #00ff41;
+            background: rgba(0, 255, 65, 0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 4em;
+            box-shadow: 0 0 30px rgba(0, 255, 65, 0.3);
+        }
+
+        .profile-content { flex: 1; min-width: 300px; }
+
+        .journey-timeline { position: relative; padding-left: 30px; margin: 30px 0; }
+
+        .journey-timeline::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: #00ff41;
+        }
+
+        .timeline-item { position: relative; margin-bottom: 30px; padding-left: 20px; }
+
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: -36px;
+            top: 5px;
+            width: 12px;
+            height: 12px;
+            background: #ff0066;
+            box-shadow: 0 0 15px rgba(255, 0, 102, 0.5);
+        }
+
+        .timeline-item h4 { color: var(--accent); margin-bottom: 8px; font-size: 1.2em; }
+
+        /* Contact section */
+        .contact-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 25px;
+            margin: 30px 0;
+        }
+
+        .contact-card {
+            background: rgba(0, 40, 60, 0.8);
+            border: 1px solid var(--border);
+            padding: 30px;
+            text-align: center;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+
+        .contact-card:hover {
+            transform: translateY(-8px);
+            border-color: #ff0066;
+            box-shadow: 0 12px 35px rgba(0, 255, 65, 0.3);
+        }
+
+        .contact-icon { font-size: 3em; margin-bottom: 15px; }
+
+        .contact-card h3 { color: var(--accent); margin-bottom: 10px; font-size: 1.3em; }
+
+        .contact-card a {
+            color: #ff0066;
+            text-decoration: none;
+            font-weight: 600;
+            transition: color 0.3s;
+        }
+
+        .contact-card a:hover { color: var(--fg); }
+
+        footer {
+            border-top: 2px solid #00ff41;
+            margin-top: 50px;
+            padding: 20px;
+            text-align: center;
+            color: #00cc33;
+            background: rgba(0, 20, 40, 0.9);
+        }
+
+        /* Mesh sim styles remain (even though What page is removed) */
+        #meshCanvas {
+            border: 2px solid #00ff41;
+            background: rgba(0, 0, 0, 0.5);
+            cursor: crosshair;
+            max-width: 100%;
+            display: block;
+        }
+
+        .mesh-controls { display: flex; gap: 10px; margin-bottom: 15px; flex-wrap: wrap; }
+
+        .mesh-stats {
+            margin-top: 15px;
+            padding: 10px;
+            border: 1px solid #00ccff;
+            background: rgba(0, 204, 255, 0.05);
+        }
+    
+/* ===== Visual Enhancements (Blog) ===== */
+.blog-post {
+  border: 1px solid rgba(0,255,65,0.35);
+  background: rgba(10,14,39,0.75);
+  box-shadow: 0 0 18px rgba(0,255,65,0.12);
+  border-radius: 14px;
+  padding: 16px;
+  margin-bottom: 18px;
+  position: relative;
+  overflow: hidden;
+}
+.blog-post:before {
+  content:"";
+  position:absolute;
+  inset:-2px;
+  background: linear-gradient(120deg, rgba(255,0,102,0.0), rgba(0,255,65,0.12), rgba(0,204,255,0.10), rgba(255,0,102,0.0));
+  filter: blur(10px);
+  z-index:0;
+}
+.blog-post > * { position: relative; z-index: 1; }
+
+.user-chip {
+  display:inline-flex;
+  align-items:center;
+  gap:10px;
+  padding: 6px 10px;
+  border: 1px solid rgba(0,255,65,0.25);
+  border-radius: 999px;
+  background: rgba(0,0,0,0.25);
+}
+
+.avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-weight: 700;
+  color:#0a0e27;
+  text-shadow:none;
+  box-shadow: 0 0 12px rgba(0,255,65,0.15);
+  border:1px solid rgba(0,255,65,0.35);
+}
+
+.badge-admin {
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(255,0,102,0.55);
+  color: #ff0066;
+  background: rgba(255,0,102,0.08);
+  font-size: .85em;
+  letter-spacing: .08em;
+}
+.badge-admin:before { content:"⚡ "; }
+
+.comment {
+  border: 1px solid rgba(0,204,255,0.18);
+  border-radius: 12px;
+  padding: 10px 12px;
+  background: rgba(0,0,0,0.22);
+}
+
+.terminal-box {
+  border-radius: 14px;
+  border: 1px solid rgba(255,0,102,0.35);
+  background: rgba(0,0,0,0.25);
+  padding: 14px;
+  margin-bottom: 16px;
+  box-shadow: 0 0 22px rgba(255,0,102,0.08);
+}
+
+.terminal-header {
+  font-weight: 800;
+  letter-spacing: .2em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 10px;
+}
+
+.input-row {
+  display:flex;
+  gap:10px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+.input-row input {
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(0,255,65,0.25);
+  background: rgba(0,0,0,0.35);
+  color: var(--fg);
+  outline: none;
+}
+.small-note { color:#00cc33; font-size:.9em; margin-top:8px; }
+
+
+/* ===== Glitch hover + scanline shimmer ===== */
+@keyframes glitchShift {
+  0% { transform: translate(0,0); }
+  20% { transform: translate(1px,-1px); }
+  40% { transform: translate(-1px,1px); }
+  60% { transform: translate(2px,0px); }
+  80% { transform: translate(-2px,0px); }
+  100% { transform: translate(0,0); }
+}
+.blog-post:hover {
+  animation: glitchShift 180ms steps(2,end) 3;
+  box-shadow: 0 0 28px rgba(255,0,102,0.12), 0 0 28px rgba(0,255,65,0.14);
+}
+
+@keyframes scanline {
+  0% { background-position: 0 0; }
+  100% { background-position: 0 120px; }
+}
+#adminDashboard {
+  position: relative;
+  overflow: hidden;
+}
+#adminDashboard:after {
+  content:"";
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  background: repeating-linear-gradient(
+    0deg,
+    rgba(0, 255, 65, 0.00),
+    rgba(0, 255, 65, 0.00) 6px,
+    rgba(0, 255, 65, 0.05) 7px,
+    rgba(0, 255, 65, 0.00) 12px
+  );
+  mix-blend-mode: screen;
+  animation: scanline 2.4s linear infinite;
+  opacity: .6;
+}
+.status-dot {
+  display:inline-block;
+  width:10px;
+  height:10px;
+  border-radius:999px;
+  margin-right:8px;
+  border:1px solid rgba(0,0,0,0.25);
+}
+.status-online { background: #00ff41; box-shadow: 0 0 10px rgba(0,255,65,0.6); animation: pulse 1.2s infinite; }
+.status-offline { background: #7a7a7a; box-shadow: none; opacity: .8; }
+@keyframes pulse {
+  0% { transform: scale(1); opacity: .9; }
+  50% { transform: scale(1.25); opacity: 1; }
+  100% { transform: scale(1); opacity: .9; }
+}
+.signal-bars span{
+  display:inline-block;
+  width:6px;
+  margin-right:3px;
+  border-radius:3px;
+  background: rgba(0,255,65,0.2);
+}
+.signal-bars span.on{
+  background: rgba(0,255,65,0.9);
+  box-shadow: 0 0 8px rgba(0,255,65,0.35);
+}
+
+
+/* ===== Theme System (CSS Variables) ===== */
+:root{
+  --bg:#0a0e27;
+  --fg:#00ff41;
+  --accent:#00ccff;
+  --hot:#ff0066;
+  --panel:rgba(0,0,0,0.35);
+  --panel2:rgba(0,0,0,0.55);
+  --border:rgba(0,255,65,0.22);
+}
+body{ background: var(--bg); color: var(--fg); }
+.highlight{ color: var(--hot); }
+.terminal-box, .blog-post, .card, .comment { background: var(--panel); border: 1px solid var(--border); }
+.terminal-header{ color: var(--accent); }
+nav{ border-color: var(--border); }
+nav button{ color: var(--fg); border-color: var(--border); }
+nav button.active{ box-shadow: 0 0 14px rgba(0,255,65,0.25); }
+.badge-admin{ background: rgba(255,0,102,0.15); border: 1px solid rgba(255,0,102,0.5); color: var(--hot); }
+.theme-select{
+  background: rgba(0,0,0,0.45);
+  color: var(--fg);
+  border: 1px solid var(--border);
+  padding: 8px 10px;
+  border-radius: 10px;
+  font-family: 'Courier New', monospace;
+}
+
+.theme-panel{
+  position: relative;
+  width: 100%;
+  max-width: 340px;
+  padding: 12px 12px 10px;
+  border-radius: 14px;
+  background: rgba(0,0,0,0.72);
+  border: 1px solid rgba(0,255,65,0.22);
+  box-shadow: 0 0 22px rgba(0,0,0,0.55);
+  backdrop-filter: blur(6px);
+}
+
+.theme-panel-title{
+  font-size: 0.85em;
+  color: var(--accent);
+  letter-spacing: 0.08em;
+  opacity: 0.95;
+}
+.theme-apply{
+  padding: 9px 12px;
+  border-radius: 12px;
+  white-space: nowrap;
+}
+@media (max-width: 620px){
+  .theme-panel{
+    left: 12px;
+    right: 12px;
+    top: 10px;
+    justify-content: space-between;
+  }
+  .theme-panel-title{ display:none; }
+}
+
+/* Themes */
+body.theme-matrix{ --bg:#0a0e27; --fg:#00ff41; --accent:#00ccff; --hot:#ff0066; --border:rgba(0,255,65,0.22); }
+body.theme-neonpink{ --bg:#0b0011; --fg:#ff4dff; --accent:#00e5ff; --hot:#00ffb3; --border:rgba(255,77,255,0.25); }
+body.theme-iceblue{ --bg:#020b1a; --fg:#7efcff; --accent:#9b7eff; --hot:#00ff7b; --border:rgba(126,252,255,0.25); }
+body.theme-amber{ --bg:#140b00; --fg:#ffb000; --accent:#ffe08a; --hot:#ff0066; --border:rgba(255,176,0,0.25); }
+
+/* ===== Profile ID Card ===== */
+
+
+        .progress-bar{
+            width:100%;
+            height:10px;
+            border-radius:999px;
+            background: rgba(0,0,0,0.55);
+            border: 1px solid rgba(0,255,65,0.18);
+            overflow:hidden;
+            margin-top:6px;
+        }
+        .progress-fill{
+            height:100%;
+            width:0%;
+            background: rgba(0,255,65,0.65);
+            box-shadow: 0 0 10px rgba(0,255,65,0.35);
+            transition: width 220ms ease;
+        }
+    
+
+.badge-icon{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  margin-left:8px;
+  padding:2px 6px;
+  border-radius:999px;
+  background: rgba(0,0,0,0.45);
+  border: 1px solid rgba(0,255,65,0.18);
+  box-shadow: 0 0 10px rgba(0,255,65,0.12);
+  font-size: 14px;
+  line-height: 1;
+}
+
+
+        /* Meshtastic in-page tabs */
+        .mesh-tab{ animation: fadeIn 0.18s ease-out; }
+        @keyframes fadeIn { from { opacity:0; transform: translateY(4px);} to {opacity:1; transform: translateY(0);} }
+        .tab-active{ box-shadow: 0 0 18px rgba(0,255,65,0.25); }
+</style>
+</head>
+<body>
+<canvas id="matrix-canvas"></canvas>
+<div class="scanlines"></div>
+
+
+
+<div class="container">
+<header>
+<h1 class="glitch">MESH://PROTOCOL::ZERO</h1>
+<p class="subtitle">[ DECENTRALIZED COMMUNICATION NETWORK ]</p>
+<p style="margin-top: 10px;">Off-Grid | Encrypted | Unstoppable</p>
+<div class="visitor-stats">
+<div class="visitor-badge">
+<span>👁️ VISITORS:</span>
+<span class="counter" id="totalVisitors">0</span>
+</div>
+<div class="visitor-badge">
+<span>🌍 ONLINE NOW:</span>
+<span class="counter blinking" id="onlineNow">0</span>
+</div>
+<div class="visitor-badge">
+<span>📊 TOTAL SESSIONS:</span>
+<span class="counter" id="totalSessions">0</span>
+</div>
+</div>
+<nav>
+<button onclick="showPage('home')">🏠 HOME</button>
+<button onclick="showPage('about')">🧬 ABOUT</button>
+<!-- REMOVED: WHAT IS IT? -->
+<button onclick="showPage('features')">📡 MESHTASTIC</button>
+
+
+
+<button onclick="showPage('hacking')">🛡️ ETHICAL HACKING</button><button onclick="showPage('gaming')">🎮 GAMING</button><button onclick="showPage('blog')">📝 BLOG</button>
+<button onclick="showPage('contact')">◆ CONTACT</button>
+<button onclick="showPage('profile')">👤 PROFILE</button>
+</nav>
+</header>
+<!-- HOME PAGE -->
+<div class="page active" id="home">
+<div class="terminal-box" style="margin-top:14px;">
+<div class="terminal-header">ui.theme.selector</div>
+<div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+<div aria-label="Theme selector" class="theme-panel">
+<div class="theme-panel-title">🎛 THEME</div>
+<select class="theme-select" id="themeSelect">
+<option value="matrix">Matrix Green</option>
+<option value="neonpink">Neon Pink</option>
+<option value="iceblue">Ice Blue</option>
+<option value="amber">Amber Terminal</option>
+</select>
+<button class="btn theme-apply" id="applyThemeBtn" type="button">Apply</button>
+<div class="small-note" style="margin-top:8px;">Tip: Choose a theme then hit <b>Apply</b>. Saved on this device.</div>
+</div>
+</div>
+</div>
+<div class="ascii-art">
+    ███╗   ███╗███████╗███████╗██╗  ██╗
+    ████╗ ████║██╔════╝██╔════╝██║  ██║
+    ██╔████╔██║█████╗  ███████╗███████║
+    ██║╚██╔╝██║██╔══╝  ╚════██║██╔══██║
+    ██║ ╚═╝ ██║███████╗███████║██║  ██║
+    ╚═╝     ╚═╝╚══════╝╚══════╝╚═╝  ╚═╝
+
+    ██████╗ ██████╗  ██████╗ ████████╗ ██████╗  ██████╗ ██████╗ ██╗
+    ██╔══██╗██╔══██╗██╔═══██╗╚══██╔══╝██╔═══██╗██╔════╝██╔═══██╗██║
+    ██████╔╝██████╔╝██║   ██║   ██║   ██║   ██║██║     ██║   ██║██║
+    ██╔═══╝ ██╔══██╗██║   ██║   ██║   ██║   ██║██║     ██║   ██║██║
+    ██║     ██║  ██║╚██████╔╝   ██║   ╚██████╔╝╚██████╗╚██████╔╝███████╗
+    ╚═╝     ╚═╝  ╚═╝ ╚═════╝    ╚═╝    ╚═════╝  ╚═════╝ ╚═════╝ ╚══════╝
+
+    ███████╗███████╗██████╗  ██████╗
+    ╚══███╔╝██╔════╝██╔══██╗██╔═══██╗
+      ███╔╝ █████╗  ██████╔╝██║   ██║
+     ███╔╝  ██╔══╝  ██╔══██╗██║   ██║
+    ███████╗███████╗██║  ██║╚██████╔╝
+    ╚══════╝╚══════╝╚═╝  ╚═╝ ╚═════╝
+            </div>
+<div class="info-section">
+<h2>Welcome to MESH://PROTOCOL::ZERO</h2>
+<p class="hero-text">
+MESH://PROTOCOL::ZERO is where gaming mindset, ethical hacking, and Meshtastic mesh networks come together.
+
+Mesh networking is real-world squad play — decentralized, resilient, and built with no single point of failure.
+Protocols are the rules behind every game and every network.
+Zero represents zero-day curiosity used responsibly: learning how systems break so they can be defended.
+
+Whether you’re experimenting with Meshtastic, leveling up security skills, or just enjoy understanding how systems really work, this site is a sandbox for learning, building, and thinking like a defender.
+</div>
+<div class="terminal-box">
+<div class="terminal-header">system.status</div>
+<p>STATUS: <span class="highlight blinking">ACTIVE</span></p>
+<p>NETWORK TYPE: Decentralized Mesh Network</p>
+<p>ENCRYPTION: AES-256 Enabled</p>
+<p>INFRASTRUCTURE REQUIRED: <span class="highlight">ZERO</span></p>
+<p style="margin-top: 15px;">COMMUNICATION RANGE: Up to 100+ km (line of sight)</p>
+<p>HARDWARE COST: $30-150 per device</p>
+<p>BATTERY LIFE: 7+ days continuous operation</p>
+</div>
+<div class="stats">
+<div class="stat-box">
+<div class="stat-number">10+ km</div>
+<div>Urban Range</div>
+</div>
+<div class="stat-box">
+<div class="stat-number">100+ km</div>
+<div>Line of Sight</div>
+</div>
+<div class="stat-box">
+<div class="stat-number">$30-150</div>
+<div>Hardware Cost</div>
+</div>
+<div class="stat-box">
+<div class="stat-number">7+ days</div>
+<div>Battery Life</div>
+</div>
+</div>
+<div class="grid">
+<!-- REMOVED: WHAT IS IT card -->
+<div class="card">
+<h3>FEATURES</h3>
+<p>Discover all the capabilities: messaging, GPS, channels, telemetry, and more</p>
+</div>
+<div class="card">
+<h3>USE CASES</h3>
+<p>Explore real-world applications with detailed scenarios and examples</p>
+</div>
+<div class="card">
+<h3>BLOG</h3>
+<p>Join the community, share experiences, and learn from other mesh network enthusiasts</p>
+</div>
+<div class="card">
+<h3>GET STARTED</h3>
+<p>Flash firmware, pick hardware, and bring your first node online fast</p>
+</div>
+</div>
+</div>
+<!-- ABOUT PAGE -->
+<div class="page" id="about">
+<div class="terminal-box">
+<div class="terminal-header">about.Glizzler</div>
+<div class="profile-section">
+<div class="profile-avatar">👨‍💻</div>
+<div class="profile-content">
+<h2 style="color: #00ccff; margin-bottom: 15px;">Glizzler</h2>
+<p style="font-size: 1.1em; line-height: 1.8;">
+                            I’m a gamer, ethical hacking enthusiast, and systems thinker who enjoys learning how things work—and how they break.
+Gaming taught me strategy, pattern recognition, and adaptability. Ethical hacking taught me how attackers think so systems can be defended properly. Mesh networking and radio introduced me to resilient, decentralized communication in the real world.
+
+This site is my sandbox for exploring those ideas: gaming mindset, security fundamentals, hands-on projects, and network experimentation—always focused on learning, defense, and responsible practice.
+                        </p>
+</div>
+</div>
+<div class="info-section">
+<h2>My Journey</h2>
+<div class="journey-timeline">
+<div class="timeline-item">
+<h4>🪙 Cryptocurrency Mining</h4>
+<p>
+                                It all started with mining cryptocurrency on a Raspberry Pi. While not the most
+                                profitable venture, it sparked my interest in distributed systems,
+                                peer-to-peer networks, and the potential of decentralized technology.
+                            </p>
+</div>
+<div class="timeline-item">
+<h4>🔧 Arduino &amp; Microcontrollers</h4>
+<p>
+                                From the Raspberry Pi, I discovered the world of Arduinos and microcontrollers.
+                                Building everything from weather stations to automated systems taught me
+                                the fundamentals of embedded systems and how hardware and software work together.
+                            </p>
+</div>
+<div class="timeline-item">
+<h4>📡 Meshtastic Discovery</h4>
+<p>
+                                My exploration of microcontrollers naturally led me to Meshtastic. The idea of
+                                creating long-range, off-grid communication networks using affordable LoRa devices
+                                perfectly combined my interests in distributed systems and hardware projects.
+                                I've since built multiple nodes and contributed to local mesh networks.
+                            </p>
+</div>
+<div class="timeline-item">
+<h4>🔐 Penetration Testing Devices</h4>
+<p>
+                                Alongside Meshtastic, I've been exploring the world of penetration testing and
+                                security research. Building and working with devices like WiFi Pineapples,
+                                Flipper Zeros, and custom ESP32-based tools has deepened my understanding
+                                of network security, wireless protocols, and ethical hacking practices.
+                            </p>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- FEATURES PAGE -->
+<div class="page" id="features"><h2 style="color:var(--accent); margin-bottom:10px;">📡 Meshtastic</h2><div class="small-note">All core Meshtastic info is organized here as an in-page terminal hub (Use Cases, Technical, Getting Started).</div><div class="terminal-box" style="margin-top:12px;"><div class="terminal-header">meshtastic.hub</div><div style="display:flex; gap:10px; flex-wrap:wrap;"><button class="btn" onclick="switchMeshtasticTab('tab-overview')">Overview</button><button class="btn" onclick="switchMeshtasticTab('tab-usecases')">Use Cases</button><button class="btn" onclick="switchMeshtasticTab('tab-technical')">Technical</button><button class="btn" onclick="switchMeshtasticTab('tab-started')">Getting Started</button><button class="btn" onclick="switchMeshtasticTab('tab-wiki')">Wiki</button></div></div><div id="meshtasticPanels" style="margin-top:14px;"><div class="mesh-tab" id="tab-overview" style="display:block;">
+<div class="terminal-box">
+<div class="terminal-header">core.features</div>
+<div class="grid">
+<div class="card">
+<h3>📱 Text Messaging</h3>
+<p>Send text messages to individuals or broadcast to all nodes. Messages automatically route through the mesh to reach distant nodes.</p>
+</div>
+<div class="card">
+<h3>🗺️ GPS Tracking</h3>
+<p>Share your location with others in real-time. Perfect for coordinating groups in the wilderness or tracking friends on adventures.</p>
+</div>
+<div class="card">
+<h3>🔐 Channels</h3>
+<p>Create multiple encrypted channels for different groups. Family, friends, emergency responders can all use the same network securely.</p>
+</div>
+<div class="card">
+<h3>💾 Store &amp; Forward</h3>
+<p>Nodes can store messages and forward them when recipients come into range. Enables asynchronous communication.</p>
+</div>
+</div>
+</div>
+</div><div class="mesh-tab" id="tab-usecases" style="display:none;">
+<div class="terminal-box">
+<div class="terminal-header">real.world.applications</div>
+<div class="use-case">
+<h3 style="color: #00ccff; margin-bottom: 10px;">🏔️ Outdoor Adventures</h3>
+<p><span class="highlight">Scenario:</span> A group of hikers splits up on different trails in a national park with no cell coverage.</p>
+<p style="margin-top: 10px;"><span class="highlight">Solution:</span> Each hiker carries a Meshtastic device. They can send messages, share GPS coordinates, and call for help if needed - all without any infrastructure.</p>
+</div>
+<div class="use-case">
+<h3 style="color: #00ccff; margin-bottom: 10px;">🌪️ Disaster Response</h3>
+<p><span class="highlight">Scenario:</span> Hurricane destroys cell towers and power infrastructure in a region.</p>
+<p style="margin-top: 10px;"><span class="highlight">Solution:</span> Emergency responders deploy solar-powered Meshtastic nodes. Survivors with devices can report their location and needs.</p>
+</div>
+<div class="use-case">
+<h3 style="color: #00ccff; margin-bottom: 10px;">🏙️ Privacy-Focused Communication</h3>
+<p><span class="highlight">Scenario:</span> People want to communicate without surveillance or data collection.</p>
+<p style="margin-top: 10px;"><span class="highlight">Solution:</span> Meshtastic provides encrypted, peer-to-peer communication with no central servers to compromise.</p>
+</div>
+</div>
+</div><div class="mesh-tab" id="tab-technical" style="display:none;">
+<div class="terminal-box">
+<div class="terminal-header">technical.specifications</div>
+<div class="grid">
+<div class="card">
+<h3>Radio Technology</h3>
+<ul class="feature-list">
+<li>LoRa: Long Range, Low Power</li>
+<li>Frequency: 433/868/915 MHz</li>
+<li>Bandwidth: 125-500 kHz</li>
+<li>Data Rate: 0.3-50 kbps</li>
+</ul>
+</div>
+<div class="card">
+<h3>Hardware</h3>
+<ul class="feature-list">
+<li>MCU: ESP32 (240 MHz dual-core)</li>
+<li>LoRa Chip: SX1262/SX1280</li>
+<li>RAM: 520 KB</li>
+<li>Storage: 4-16 MB Flash</li>
+</ul>
+</div>
+<div class="card">
+<h3>Security</h3>
+<ul class="feature-list">
+<li>Encryption: AES-256</li>
+<li>Channel Keys: 256-bit</li>
+<li>PSK: Pre-Shared Keys</li>
+<li>No Server Storage</li>
+</ul>
+</div>
+<div class="card">
+<h3>Power</h3>
+<ul class="feature-list">
+<li>Active: 100-150 mA</li>
+<li>Sleep: &lt; 1 mA</li>
+<li>Battery: 18650 Li-ion</li>
+<li>Solar: 5V 500mA+</li>
+</ul>
+</div>
+</div>
+</div>
+</div><div class="mesh-tab" id="tab-started" style="display:none;">
+<div class="terminal-box">
+<div class="terminal-header">getting.started.guide</div>
+<div class="mesh-tab" id="tab-wiki" style="display:none;">
+  <div class="terminal-box" style="margin-top:12px;">
+    <div class="terminal-header">wiki.quick.jump</div>
+    <div style="display:flex; gap:10px; flex-wrap:wrap;">
+      <button class="btn" onclick="wikiScroll('wiki-channels')">Channels</button>
+      <button class="btn" onclick="wikiScroll('wiki-lora')">LoRa</button>
+      <button class="btn" onclick="wikiScroll('wiki-mqtt')">MQTT</button>
+      <button class="btn" onclick="wikiScroll('wiki-flash')">Flashing</button>
+      <button class="btn" onclick="wikiScroll('wiki-tips')">Tips</button>
+      <button class="btn" onclick="wikiScroll('wiki-videos')">Videos</button>
+    </div>
+    <div id="wikiContentMesh" style="margin-top:14px;"></div>
+  </div>
+</div>
+
+<div class="use-case">
+<h4 style="color: #00ccff; font-size: 1.3em; margin-bottom: 10px;">STEP 1: Acquire Hardware</h4>
+<ul class="feature-list">
+<li>Recommended: LILYGO T-Beam ($40) - includes GPS</li>
+<li>Budget: Heltec LoRa V3 ($30) - no GPS</li>
+<li>Where: Amazon, AliExpress, official stores</li>
+</ul>
+</div>
+<div class="use-case">
+<h4 style="color: #00ccff; font-size: 1.3em; margin-bottom: 10px;">STEP 2: Install Firmware</h4>
+<ul class="feature-list">
+<li>Visit: <code>flasher.meshtastic.org</code></li>
+<li>Connect device via USB</li>
+<li>Select your device model</li>
+<li>Click "Flash" - takes 2-3 minutes</li>
+</ul>
+</div>
+<div class="use-case">
+<h4 style="color: #00ccff; font-size: 1.3em; margin-bottom: 10px;">STEP 3: Install Mobile App</h4>
+<ul class="feature-list">
+<li>iOS: App Store - "Meshtastic"</li>
+<li>Android: Google Play - "Meshtastic"</li>
+<li>Connect via Bluetooth to your device</li>
+</ul>
+</div>
+</div>
+</div></div></div>
+<!-- USE CASES PAGE -->
+
+<!-- TECHNICAL PAGE -->
+
+<!-- GET STARTED PAGE -->
+
+<!-- BLOG PAGE -->
+<div class="page" id="gaming">
+<h2 style="color:var(--accent); margin-bottom:10px;">🎮 Gaming</h2>
+<div class="small-note">Friendly, fun stuff to hang out with on the site. Not Meshtastic-specific — just good vibes.</div>
+<div class="terminal-box" style="margin-top:14px;">
+  <div class="terminal-header">game.snake</div>
+  <div class="small-note">Arrow keys / WASD to move. Space to pause. R to restart. On mobile, use the buttons.</div>
+  <div style="display:flex; gap:14px; flex-wrap:wrap; align-items:flex-start; margin-top:10px;">
+    <canvas id="snakeCanvas" width="420" height="420" style="border:1px solid var(--border); background:rgba(0,0,0,0.35);"></canvas>
+    <div style="min-width:220px;">
+      <div class="visitor-badge" style="justify-content:space-between;">Score <span class="counter" id="snakeScore">0</span></div>
+      <div class="visitor-badge" style="justify-content:space-between; margin-top:8px;">High <span class="counter" id="snakeHigh">0</span></div>
+      <div style="margin-top:12px; display:grid; gap:8px; grid-template-columns:repeat(3, 1fr); max-width:220px;">
+        <button class="btn" id="snkUp">▲</button>
+        <button class="btn" id="snkPause">⏯</button>
+        <button class="btn" id="snkRestart">↻</button>
+        <button class="btn" id="snkLeft">◀</button>
+        <button class="btn" id="snkDown">▼</button>
+        <button class="btn" id="snkRight">▶</button>
+      </div>
+      <div class="small-note" style="margin-top:10px;">Tip: don’t reverse direction into yourself.</div>
+    </div>
+  </div>
+</div>
+<div class="terminal-box" style="margin-top:12px;">
+<div class="terminal-header">games.menu</div>
+<div class="grid">
+<div class="card">
+<h3>🐍 Snake</h3>
+<p>Classic snake on a neon grid. Quick to play, easy to add high scores.</p>
+<button class="btn" onclick="alert('Snake coming next — tell me to build it and I will.');">Launch</button>
+</div>
+<div class="card">
+<h3>🧠 Memory Match</h3>
+<p>Flip cards, match pairs. We can use icons, emojis, or custom badges.</p>
+<button class="btn" onclick="alert('Memory Match coming next — tell me to build it and I will.');">Launch</button>
+</div>
+<div class="card">
+<h3>⌨️ Typing Duel</h3>
+<p>Terminal typing challenge — speed + accuracy. Great for “rank XP”.</p>
+<button class="btn" onclick="alert('Typing Duel coming next — tell me to build it and I will.');">Launch</button>
+</div>
+<div class="card">
+<h3>🧩 2048</h3>
+<p>Merge tiles until you hit 2048. Clean, addictive, and simple.</p>
+<button class="btn" onclick="alert('2048 coming next — tell me to build it and I will.');">Launch</button>
+</div>
+</div>
+</div>
+</div><div class="page" id="hacking">
+<h2 style="color:var(--accent); margin-bottom:10px;">🛡️ Ethical Hacking</h2>
+<div class="small-note">Learning hub for defensive security + ethical hacking. No illegal stuff — just legit skills.</div>
+<div class="terminal-box" style="margin-top:12px;">
+<div class="terminal-header">learning.path</div>
+<div class="grid">
+<div class="card">
+<h3>🔎 Blue Team Basics</h3>
+<ul>
+<li>Logs: what they are and how to read them</li>
+<li>Indicators of Compromise (IOCs)</li>
+<li>Simple incident response workflow</li>
+</ul>
+</div>
+<div class="card">
+<h3>🧰 Tools (Safe)</h3>
+<ul>
+<li>Nmap (network discovery)</li>
+<li>Wireshark (packet analysis)</li>
+<li>Burp Suite (web testing)</li>
+</ul>
+</div>
+<div class="card">
+<h3>🧪 Practice Labs</h3>
+<ul>
+<li>TryHackMe / Hack The Box style learning</li>
+<li>Local VM lab (Kali + vulnerable VM)</li>
+<li>Capture-the-flag mini challenges (we can add these)</li>
+</ul>
+</div>
+<div class="card">
+<h3>📈 Rank XP Ideas</h3>
+<p>Earn XP for: completing mini quizzes, finishing a typing challenge, publishing a helpful post, or getting upvotes.</p>
+</div>
+</div>
+</div>
+</div><div class="page" id="blog">
+<!-- ADMIN DASHBOARD (Blog Moderation + Passwords) -->
+<div class="terminal-box" id="adminDashboard" style="display:none;">
+<div class="terminal-header">admin.moderation.panel</div>
+<div class="small-note">✅ Admin mode active. Manage posts, comments, users, and passwords.</div>
+<div class="grid" style="margin-top:12px;">
+<div class="card">
+<h3>👥 Users</h3>
+<div id="adminUsersList" style="max-height:300px; overflow:auto;"></div>
+<button class="btn" onclick="adminLoadUsers()">Refresh Users</button>
+<div class="small-note">Admins cannot be deleted.
+    <div class="card">
+<h3>🛡️ Moderation Queue</h3>
+<div class="small-note">User reports land here. Clear after reviewing.</div>
+<div id="adminFlagsList" style="max-height:340px; overflow:auto; margin-top:10px;"></div>
+<button class="btn" onclick="adminLoadFlags()">Refresh</button>
+</div>
+</div>
+</div>
+<div class="card">
+<h3>🔒 Password Tools</h3>
+<div class="small-note">User password change (self):</div>
+<div class="input-row">
+<input id="pwOld" placeholder="Old password" type="password"/>
+<input id="pwNew" placeholder="New password (min 8)" type="password"/>
+<button class="btn" onclick="changeMyPassword()">Change My Password</button>
+</div>
+<hr style="margin:14px 0; border-color:rgba(0,255,65,0.15);"/>
+<div class="small-note">Admin password reset (any user):</div>
+<div class="input-row">
+<input id="pwUser" placeholder="Username" type="text"/>
+<input id="pwAdminNew" placeholder="New password (min 8)" type="password"/>
+<button class="btn btn-danger" onclick="adminSetUserPassword()">Set Password</button>
+</div>
+</div>
+<div class="card">
+<h3>🧬 Rank Progression Rules</h3>
+<div class="small-note">Users rank up automatically from Operator → Relay → Gateway based on posts + comments.</div>
+<div class="small-note" style="margin-top:10px;">Relay thresholds</div>
+<div class="input-row">
+<input id="ruleRelayPosts" min="0" placeholder="Min posts" type="number"/>
+<input id="ruleRelayComments" min="0" placeholder="Min comments" type="number"/>
+</div>
+<div class="small-note" style="margin-top:10px;">Gateway thresholds</div>
+<div class="input-row">
+<input id="ruleGatewayPosts" min="0" placeholder="Min posts" type="number"/>
+<input id="ruleGatewayComments" min="0" placeholder="Min comments" type="number"/>
+</div>
+<div class="input-row" style="margin-top:10px;">
+<button class="btn" onclick="adminLoadRules()">Load Rules</button>
+<button class="btn btn-danger" onclick="adminSaveRules()">Save Rules</button>
+</div>
+<div class="small-note">Admin rank is reserved for wdblack and is not affected by rules.</div>
+</div>
+<div class="card">
+<h3>📊 Stats</h3>
+<p>Total Users: <span class="highlight" id="statUsers">-</span></p>
+<p>Total Posts: <span class="highlight" id="statPosts">-</span></p>
+<p>Total Comments: <span class="highlight" id="statComments">-</span></p>
+<button class="btn" onclick="adminLoadStats()">Refresh</button>
+<button class="btn btn-danger" onclick="logout()" style="margin-top:10px;">Logout</button>
+<div class="card">
+<h3>📈 Rank Progression View</h3>
+<div class="small-note">Shows who is close to ranking up and what they need next.</div>
+<div id="rankProgressView" style="max-height:340px; overflow:auto; margin-top:10px;"></div>
+<button class="btn" onclick="adminLoadRankProgress()">Refresh</button>
+</div>
+</div>
+</div>
+</div>
+<div class="blog-container">
+<div class="terminal-box">
+<div class="terminal-header">mesh.network.blog</div>
+<div class="auth-section" id="authSection">
+<h3>Login / Register</h3>
+<div class="form-group">
+<label>Username:</label>
+<input id="username" placeholder="Enter username" type="text"/>
+</div>
+<div class="form-group">
+<label>Password:</label>
+<input id="password" placeholder="Enter password" type="password"/>
+</div>
+<button class="btn" onclick="login()">Login</button>
+<button class="btn" onclick="register()">Register</button>
+</div>
+<div id="loggedInSection" style="display: none;">
+<div class="user-info">
+<span class="username" id="currentUser"></span>
+<button class="btn btn-danger" onclick="logout()" style="float: right;">Logout</button>
+</div>
+<div class="terminal-box">
+<div class="terminal-header">create.new.post</div>
+<div class="form-group">
+<label>Post Title:</label>
+<input id="postTitle" placeholder="Enter post title" type="text"/>
+</div>
+<div class="form-group">
+<label>Post Content:</label>
+<textarea id="postContent" placeholder="Write your blog post..."></textarea>
+</div>
+<button class="btn" onclick="createPost()">Publish Post</button>
+</div>
+</div>
+<div class="terminal-box">
+<div class="terminal-header">recent.posts</div>
+<div id="blogPosts"></div>
+</div>
+</div>
+</div>
+</div>
+<!-- CONTACT PAGE -->
+<div class="page" id="contact">
+<div class="terminal-box">
+<div class="terminal-header">contact.information</div>
+<div class="info-section">
+<h2>Get In Touch</h2>
+<p class="hero-text">
+                        Whether you have questions about Meshtastic, want to collaborate on projects,
+                        or just want to chat about mesh networks and tech - feel free to reach out!
+                    </p>
+</div>
+<div class="contact-grid">
+<div class="contact-card" onclick="window.open('https://discord.com/users/Glizzler', '_blank')">
+<div class="contact-icon">💬</div>
+<h3>Discord</h3>
+<p style="margin: 10px 0; color: #00cc33;">Best way to reach me</p>
+<a href="https://discord.com/users/Glizzler" target="_blank">@Glizzler</a>
+</div>
+<div class="contact-card">
+<div class="contact-icon">🌐</div>
+<h3>Meshtastic Community</h3>
+<p style="margin: 10px 0; color: #00cc33;">Join the official server</p>
+<a href="https://discord.gg/meshtastic" target="_blank">Join Server</a>
+</div>
+<div class="contact-card">
+<div class="contact-icon">📡</div>
+<h3>Local Mesh</h3>
+<p style="margin: 10px 0; color: #00cc33;">Connect on mesh network</p>
+<p style="color: #00ccff;">Node: Glizzler_Mesh</p>
+</div>
+</div>
+</div>
+</div>
+<footer>
+<p>[ MESH://PROTOCOL::ZERO ] - Educational Resource</p>
+<p style="margin-top: 10px;">Open Source | Community Driven | No Corporate Control</p>
+<p style="margin-top: 10px; font-size: 0.9em;">Created by Glizzler | Contact: Discord @Glizzler</p>
+</footer>
+</div>
+<script>
+// ===================== Helpers =====================
+function escapeHtml(text) {
+  const div = document.createElement('div');
+  div.textContent = String(text ?? '');
+  return div.innerHTML;
+}
+function hashToColor(str) {
+  let h = 0;
+  for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0;
+  const r = (h & 0xff0000) >> 16;
+  const g = (h & 0x00ff00) >> 8;
+  const b = (h & 0x0000ff);
+  return `rgb(${(r+80)%256}, ${(g+120)%256}, ${(b+160)%256})`;
+}
+function avatarHTML(username, avatarDataUrl="") {
+  if (avatarDataUrl && avatarDataUrl.startsWith('data:image/')) {
+    return `<img class="avatar" alt="avatar" src="${avatarDataUrl}" style="object-fit:cover; width:34px; height:34px; border-radius:10px;" />`;
+  }
+  const u = String(username || '?');
+  const initials = u.slice(0,2).toUpperCase();
+  const bg = hashToColor(u);
+  return `<span class="avatar" style="background:${bg}">${escapeHtml(initials)}</span>`;
+}
+function signalPercentFromRep(rep) {
+  // cap from 0..100 using soft curve
+  const r = Math.max(0, Number(rep || 0));
+  const pct = Math.min(100, Math.round(100 * (1 - Math.exp(-r / 40))));
+  return pct;
+}
+function signalBarsHTML(pct) {
+  const bars = 5;
+  const on = Math.round((pct/100) * bars);
+  let out = '<span class="signal-bars">';
+  for (let i=1;i<=bars;i++){
+    out += `<span class="${i<=on?'on':''}" style="height:${6+i*3}px;"></span>`;
+  }
+  out += '</span>';
+  return out;
+}
+async function api(path, method="GET", body=null, token=null) {
+  const headers = { "Content-Type": "application/json" };
+  if (token) headers.Authorization = `Bearer ${token}`;
+  const res = await fetch(path, { method, headers, body: body ? JSON.stringify(body) : null });
+  const data = await res.json().catch(()=> ({}));
+  if (!res.ok) throw new Error(data.error || "Request failed");
+  return data;
+}
+
+
+function badgeEmoji(id) {
+  const map = {
+    none: '',
+    rocket: '🚀',
+    antenna: '📡',
+    bolt: '⚡',
+    satellite: '🛰️',
+    skull: '💀',
+    duck: '🦆',
+    star: '⭐',
+    fox: '🦊'
+  };
+  return map[id] || '';
+}
+function badgeHTML(id) {
+  const e = badgeEmoji(id);
+  return e ? `<span class="badge-icon" title="Badge">${e}</span>` : '';
+}
+// ===================== Navigation =====================
+function showPage(pageId) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  const el = document.getElementById(pageId);
+  if (el) el.classList.add('active');
+
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b => {
+    if ((b.getAttribute('onclick') || '').includes(`'${pageId}'`)) b.classList.add('active');
+  });
+
+  if (pageId === 'blog') loadBlogPosts();
+  if (pageId === 'gaming') { if (window.__snakeStop) window.__snakeStop(); initSnakeGame(); }
+  if (pageId === 'profile') loadMyProfile();
+if (pageId === 'features') { if (typeof switchMeshtasticTab==='function') switchMeshtasticTab('tab-overview'); }
+}
+window.showPage = showPage;
+
+// ===================== Auth State =====================
+let authToken = localStorage.getItem("authToken") || null;
+let currentUser = localStorage.getItem("currentUser") || null;
+let currentIsAdmin = localStorage.getItem("currentIsAdmin") === "true";
+
+// cache profiles for avatar rendering in blog
+let rankRulesCache = null;
+const profileCache = new Map();
+
+
+async function getRankRules() {
+  if (rankRulesCache) return rankRulesCache;
+  try {
+    rankRulesCache = await api('/api/rank-rules');
+  } catch {
+    rankRulesCache = { relay: { minPosts: 3, minComments: 3 }, gateway: { minPosts: 10, minComments: 10 } };
+  }
+  return rankRulesCache;
+}
+function computeRankProgress(rank, posts, comments, rules) {
+  // Operator -> Relay -> Gateway
+  const p = Number(posts||0), c = Number(comments||0);
+  if (rank === 'Admin') return { pct: 100, text: 'Admin rank (manual).' };
+  if (rank === 'Gateway') return { pct: 100, text: 'Max rank reached: Gateway.' };
+  const relayP = Number(rules?.relay?.minPosts||3), relayC = Number(rules?.relay?.minComments||3);
+  const gateP = Number(rules?.gateway?.minPosts||10), gateC = Number(rules?.gateway?.minComments||10);
+
+  if (rank === 'Relay') {
+    const needP = Math.max(0, gateP - p);
+    const needC = Math.max(0, gateC - c);
+    const pctP = Math.min(1, p / gateP);
+    const pctC = Math.min(1, c / gateC);
+    const pct = Math.floor(100 * Math.min(pctP, pctC));
+    return { pct, text: `Next: Gateway — need ${needP} post(s) + ${needC} comment(s).` };
+  }
+
+  // Operator
+  const needP = Math.max(0, relayP - p);
+  const needC = Math.max(0, relayC - c);
+  const pctP = Math.min(1, p / relayP);
+  const pctC = Math.min(1, c / relayC);
+  const pct = Math.floor(100 * Math.min(pctP, pctC));
+  return { pct, text: `Next: Relay — need ${needP} post(s) + ${needC} comment(s).` };
+}
+async function getPublicProfile(username) {
+  if (!username) return null;
+  if (profileCache.has(username)) return profileCache.get(username);
+  try {
+    const p = await api(`/api/profile/${encodeURIComponent(username)}`);
+    profileCache.set(username, p);
+    return p;
+  } catch {
+    return null;
+  }
+}
+
+function showLoggedInUI() {
+  const authSection = document.getElementById('authSection');
+  const loggedInSection = document.getElementById('loggedInSection');
+  const userLabel = document.getElementById('currentUser');
+
+  if (authSection) authSection.style.display = 'none';
+  if (loggedInSection) loggedInSection.style.display = 'block';
+
+  if (userLabel) {
+    userLabel.innerHTML = `<span class="user-chip">${avatarHTML(currentUser)} <span>[ ${escapeHtml(currentUser)} ]</span>`
+      + (currentIsAdmin ? `<span class="badge-admin">ADMIN</span>` : ``)
+      + `</span>`;
+  }
+
+  const dash = document.getElementById('adminDashboard');
+  if (dash) dash.style.display = currentIsAdmin ? 'block' : 'none';
+}
+function showLoggedOutUI() {
+  const authSection = document.getElementById('authSection');
+  const loggedInSection = document.getElementById('loggedInSection');
+  if (authSection) authSection.style.display = 'block';
+  if (loggedInSection) loggedInSection.style.display = 'none';
+  const dash = document.getElementById('adminDashboard');
+  if (dash) dash.style.display = 'none';
+}
+
+async function register() {
+  const username = (document.getElementById('username')?.value || '').trim();
+  const password = (document.getElementById('password')?.value || '');
+  if (!username || !password) return alert('Please enter username and password');
+  try { await api('/api/register', 'POST', { username, password }); alert('Registration successful! Now login.'); }
+  catch (e) { alert(e.message); }
+}
+window.register = register;
+
+async function login() {
+  const username = (document.getElementById('username')?.value || '').trim();
+  const password = (document.getElementById('password')?.value || '');
+  if (!username || !password) return alert('Please enter username and password');
+  try {
+    const res = await api('/api/login', 'POST', { username, password });
+    authToken = res.token;
+    currentUser = res.username;
+    currentIsAdmin = !!res.isAdmin;
+    localStorage.setItem('authToken', authToken);
+    localStorage.setItem('currentUser', currentUser);
+    localStorage.setItem('currentIsAdmin', String(currentIsAdmin));
+    showLoggedInUI();
+    // refresh caches + panels
+    profileCache.clear();
+    if (currentIsAdmin) { adminLoadUsers(); adminLoadStats(); adminLoadRankProgress(); adminLoadFlags(); }
+    loadBlogPosts();
+  } catch (e) { alert(e.message); }
+}
+window.login = login;
+
+function logout() {
+  authToken = null; currentUser = null; currentIsAdmin = false;
+  localStorage.removeItem('authToken');
+  localStorage.removeItem('currentUser');
+  localStorage.removeItem('currentIsAdmin');
+  profileCache.clear();
+  showLoggedOutUI();
+}
+window.logout = logout;
+
+async function verifySession() {
+  if (!authToken) return showLoggedOutUI();
+  try {
+    const v = await api('/api/verify', 'GET', null, authToken);
+    currentUser = v.username;
+    currentIsAdmin = !!v.isAdmin;
+    localStorage.setItem('currentUser', currentUser);
+    localStorage.setItem('currentIsAdmin', String(currentIsAdmin));
+    showLoggedInUI();
+    if (currentIsAdmin) { adminLoadUsers(); adminLoadStats(); adminLoadRankProgress(); adminLoadFlags(); }
+  } catch (e) { logout(); }
+}
+window.addEventListener('load', verifySession);
+
+// ===================== Blog + Votes =====================
+async function createPost() {
+  if (!authToken) return alert('Please login first!');
+  const title = (document.getElementById('postTitle')?.value || '').trim();
+  const content = (document.getElementById('postContent')?.value || '').trim();
+  if (!title || !content) return alert('Please enter title and content');
+  try {
+    await api('/api/posts', 'POST', { title, content }, authToken);
+    if (document.getElementById('postTitle')) document.getElementById('postTitle').value = '';
+    if (document.getElementById('postContent')) document.getElementById('postContent').value = '';
+    loadBlogPosts();
+  } catch (e) { alert(e.message); }
+}
+window.createPost = createPost;
+
+async function deletePost(id) {
+  if (!authToken) return alert('Login required');
+  if (!confirm('Delete this post?')) return;
+  try { await api(`/api/posts/${id}`, 'DELETE', null, authToken); loadBlogPosts(); }
+  catch (e) { alert(e.message); }
+}
+window.deletePost = deletePost;
+
+async function editPost(id, oldTitle, oldContent) {
+  if (!authToken) return alert('Login required');
+  const title = prompt('Edit title:', oldTitle);
+  if (title === null) return;
+  const content = prompt('Edit content:', oldContent);
+  if (content === null) return;
+  try { await api(`/api/posts/${id}`, 'PUT', { title, content }, authToken); loadBlogPosts(); }
+  catch (e) { alert(e.message); }
+}
+window.editPost = editPost;
+
+async function addComment(postId) {
+  if (!authToken) return alert('Please login to comment');
+  const text = prompt('Enter your comment:');
+  if (!text || !text.trim()) return;
+  try { await api(`/api/posts/${postId}/comments`, 'POST', { text: text.trim() }, authToken); loadBlogPosts(); }
+  catch (e) { alert(e.message); }
+}
+window.addComment = addComment;
+
+async function deleteComment(postId, commentId) {
+  if (!authToken) return alert('Login required');
+  if (!confirm('Delete this comment?')) return;
+  try { await api(`/api/posts/${postId}/comments/${commentId}`, 'DELETE', null, authToken); loadBlogPosts(); }
+  catch (e) { alert(e.message); }
+}
+window.deleteComment = deleteComment;
+
+async function vote(postId, value) {
+  if (!authToken) return alert('Login required to vote');
+  try {
+    await api(`/api/posts/${postId}/vote`, 'POST', { value }, authToken);
+    // refresh cache so reputation meters update
+    profileCache.clear();
+    loadBlogPosts();
+    // if you're on profile page, refresh
+    const profPage = document.getElementById('profile');
+    if (profPage && profPage.classList.contains('active')) loadMyProfile();
+  } catch (e) { alert(e.message); }
+}
+window.vote = vote;
+
+async function loadBlogPosts() {
+  const container = document.getElementById('blogPosts');
+  if (!container) return;
+
+  try {
+    const posts = await api('/api/posts');
+    if (!Array.isArray(posts) || posts.length === 0) {
+      container.innerHTML = '<p style="color:#00cc33;">No posts yet. Be the first to share.</p>';
+      return;
+    }
+
+    // prefetch profiles for authors and commenters (best effort)
+    const names = new Set();
+    posts.forEach(p => { if(p.author) names.add(p.author); (p.comments||[]).forEach(c=>names.add(c.author)); });
+    await Promise.all(Array.from(names).slice(0,60).map(n=>getPublicProfile(n)));
+
+    container.innerHTML = posts.map(post => {
+      const canMod = currentIsAdmin || (currentUser && post.author === currentUser);
+      const comments = post.comments || [];
+      const authorProfile = profileCache.get(post.author) || {};
+      const isOnline = !!authorProfile.isOnline;
+      const dot = `<span class="status-dot ${isOnline?'status-online':'status-offline'}"></span>`;
+      const badgeAdmin = (authorProfile.rank === 'Admin') ? `<span class="badge-admin">ADMIN</span>` : '';
+      const badge = badgeHTML(authorProfile.badge);
+      const rank = authorProfile.rank ? `<span class="user-chip" style="margin-left:8px;">${escapeHtml(authorProfile.rank)}</span>` : '';
+      const rep = authorProfile.reputation || 0;
+      const voters = post.voters || {};
+      const votesArr = Object.values(voters).map(v=>Number(v)||0);
+      const upCount = votesArr.filter(v=>v===1).length;
+      const downCount = votesArr.filter(v=>v===-1).length;
+return `
+        <div class="blog-post">
+          <div class="blog-post-header">
+            <div class="blog-post-title">${escapeHtml(post.title)}</div>
+            <div class="blog-post-meta" style="margin-top:10px; display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+              <div>
+                <span class="user-chip" onclick="openProfile('${escapeHtml(post.author)}')" style="cursor:pointer;">
+                  ${dot}
+                  ${avatarHTML(post.author, authorProfile.avatarDataUrl || '')}
+                  <span style="color:#ff0066;">${escapeHtml(authorProfile.displayName || post.author)}</span>
+                  ${badge}
+                  ${badgeAdmin}
+                </span>
+                ${rank}
+                                <span style="margin-left:10px; color:#00cc33;">${new Date(post.timestamp).toLocaleString()}</span>
+              </div>
+
+              <div style="display:inline-flex; gap:8px; align-items:center;">
+                <button class="btn" onclick="vote(${post.id}, 1)">▲</button>
+                <span class="highlight" title="Post score">${Number(post.score||0)}</span>
+                <button class="btn" onclick="vote(${post.id}, -1)">▼</button>
+                <button class="btn" onclick="vote(${post.id}, 0)" title="Clear your vote">✖</button>
+                ${authToken ? `<button class="btn" onclick="reportPost(${post.id})" title="Report">🚩</button>` : ``}
+
+                ${canMod ? `
+                  <button class="btn" style="padding:5px 10px;" onclick="editPost(${post.id}, ${JSON.stringify(post.title)}, ${JSON.stringify(post.content)})">Edit</button>
+                  <button class="btn btn-danger" style="padding:5px 10px;" onclick="deletePost(${post.id})">Delete</button>
+                ` : ''}
+              </div>
+            </div>
+          </div>
+
+          <div class="blog-post-content" style="margin-top:12px;">${escapeHtml(post.content)}</div>
+
+          <div class="comments-section" style="margin-top:14px;">
+            <h4 style="color:#00ccff; margin-bottom:10px;">Comments (${comments.length})</h4>
+
+            ${comments.map(c => {
+              const cp = profileCache.get(c.author) || {};
+              const cdot = `<span class="status-dot ${cp.isOnline?'status-online':'status-offline'}"></span>`;
+              const cBadgeAdmin = (cp.rank==='Admin') ? `<span class="badge-admin">ADMIN</span>`:'';
+              return `
+                <div class="comment">
+                  <div class="comment-author" style="display:flex; justify-content:space-between; gap:10px; align-items:center;">
+                    <span class="user-chip" onclick="openProfile('${escapeHtml(c.author)}')" style="cursor:pointer;">
+                      ${cdot}
+                      ${avatarHTML(c.author, cp.avatarDataUrl || '')}
+                      <span style="color:#00ccff;">${escapeHtml(cp.displayName || c.author)}${badgeHTML(cp.badge)}</span>
+                      ${cBadgeAdmin}
+                    </span>
+                    ${authToken ? `<button class="btn" style="padding:3px 10px;" onclick="reportComment(${post.id}, ${c.id})">🚩</button>` : ``}
+                    ${currentIsAdmin ? `<button class="btn btn-danger" style="padding:3px 10px;" onclick="deleteComment(${post.id}, ${c.id})">Delete</button>` : ''}
+                  </div>
+                  <div class="comment-text" style="margin-top:8px;">${escapeHtml(c.text)}</div>
+                  <div class="comment-time" style="color:#00cc33; font-size:.85em; margin-top:6px;">${new Date(c.timestamp).toLocaleString()}</div>
+                </div>
+              `;
+            }).join('')}
+
+            ${authToken ? `<button class="btn" style="margin-top:10px;" onclick="addComment(${post.id})">Add Comment</button>` : `<p class="small-note">Login to comment.</p>`}
+          </div>
+        </div>
+      `;
+    }).join('');
+  } catch (e) {
+    container.innerHTML = `<p style="color:#ff0066;">Failed to load posts: ${escapeHtml(e.message)}</p>`;
+  }
+}
+window.loadBlogPosts = loadBlogPosts;
+
+function openProfile(username) {
+  // set to profile page and load that public profile
+  showPage('profile');
+  loadPublicProfile(username);
+}
+window.openProfile = openProfile;
+
+// ===================== Password Tools (existing) =====================
+async function changeMyPassword() {
+  if (!authToken) return alert('Login required');
+  const oldPassword = (document.getElementById('pwOld')?.value || '');
+  const newPassword = (document.getElementById('pwNew')?.value || '');
+  if (newPassword.length < 8) return alert('New password must be at least 8 characters');
+  try {
+    await api('/api/change-password', 'POST', { oldPassword, newPassword }, authToken);
+    document.getElementById('pwOld').value = '';
+    document.getElementById('pwNew').value = '';
+    alert('Password changed successfully.');
+  } catch (e) { alert(e.message); }
+}
+window.changeMyPassword = changeMyPassword;
+
+async function adminSetUserPassword() {
+  if (!currentIsAdmin) return alert('Admin required');
+  const username = (document.getElementById('pwUser')?.value || '').trim();
+  const newPassword = (document.getElementById('pwAdminNew')?.value || '');
+  if (!username) return alert('Enter username');
+  if (newPassword.length < 8) return alert('New password must be at least 8 characters');
+  try {
+    await api(`/api/admin/users/${encodeURIComponent(username)}/password`, 'POST', { newPassword }, authToken);
+    document.getElementById('pwUser').value = '';
+    document.getElementById('pwAdminNew').value = '';
+    alert(`Password updated for ${username}.`);
+  } catch (e) { alert(e.message); }
+}
+window.adminSetUserPassword = adminSetUserPassword;
+
+// ===================== Admin Panel =====================
+async function adminLoadUsers() {
+  if (!currentIsAdmin || !authToken) return;
+  const box = document.getElementById('adminUsersList');
+  if (!box) return;
+  box.innerHTML = 'Loading...';
+  try {
+    const users = await api('/api/admin/users', 'GET', null, authToken);
+    box.innerHTML = (users || []).map(u => {
+      const online = u.lastActive ? (Date.now() - new Date(u.lastActive).getTime() < 5*60*1000) : false;
+      const dot = `<span class="status-dot ${online?'status-online':'status-offline'}"></span>`;
+      const rep = u.reputation || 0;
+return `
+        <div style="border-bottom:1px solid rgba(0,255,65,.2); padding:10px 0;">
+          <span class="user-chip" onclick="openProfile('${escapeHtml(u.username)}')" style="cursor:pointer;">
+            ${dot}
+            ${avatarHTML(u.username)}
+            <span style="color:#00ccff;">${escapeHtml(u.username)}</span>
+            ${u.isAdmin ? `<span class="badge-admin">ADMIN</span>` : ``}
+          </span>
+          <span class="user-chip" style="margin-left:8px;">${escapeHtml(u.rank || 'Operator')}</span>
+                    <div class="small-note">Joined: ${new Date(u.joined).toLocaleString()}</div>
+          ${(!u.isAdmin) ? `<button class="btn btn-danger" style="margin-top:8px; padding:4px 10px;" onclick="adminDeleteUser(${JSON.stringify(u.username)})">Delete User</button>` : ''}
+        </div>
+      `;
+    }).join('');
+  } catch (e) {
+    box.innerHTML = `<span style="color:#ff0066;">${escapeHtml(e.message)}</span>`;
+  }
+}
+window.adminLoadUsers = adminLoadUsers;
+
+async function adminDeleteUser(username) {
+  if (!currentIsAdmin || !authToken) return;
+  if (!confirm(`Delete user "${username}" and all their posts?`)) return;
+  try {
+    await api(`/api/admin/users/${encodeURIComponent(username)}`, 'DELETE', null, authToken);
+    adminLoadUsers();
+    loadBlogPosts();
+  } catch (e) { alert(e.message); }
+}
+window.adminDeleteUser = adminDeleteUser;
+
+async function adminLoadStats() {
+  if (!currentIsAdmin || !authToken) return;
+  try {
+    const s = await api('/api/admin/stats', 'GET', null, authToken);
+    document.getElementById('statUsers').textContent = s.totalUsers ?? '-';
+    document.getElementById('statPosts').textContent = s.totalPosts ?? '-';
+    document.getElementById('statComments').textContent = s.totalComments ?? '-';
+  } catch {}
+}
+window.adminLoadStats = adminLoadStats;
+
+
+// ===================== Snake Game =====================
+function initSnakeGame(){
+  const canvas = document.getElementById('snakeCanvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const grid = 20;
+  const size = Math.floor(canvas.width / grid);
+  let snake = [{x:10,y:10}];
+  let dir = {x:1,y:0};
+  let queuedDir = null;
+  let food = {x:15,y:15};
+  let score = 0;
+  let paused = false;
+  let tickMs = 110;
+  let loop = null;
+
+  const scoreEl = document.getElementById('snakeScore');
+  const highEl = document.getElementById('snakeHigh');
+  const highKey = 'snakeHighScore';
+  const getHigh = () => Number(localStorage.getItem(highKey) || 0);
+  const setHigh = (v) => localStorage.setItem(highKey, String(v));
+  highEl.textContent = String(getHigh());
+
+  function rndCell(){ return Math.floor(Math.random()*grid); }
+  function placeFood(){
+    let tries=0;
+    while (tries++ < 500){
+      const f={x:rndCell(), y:rndCell()};
+      if (!snake.some(s=>s.x===f.x && s.y===f.y)) { food=f; return; }
+    }
+  }
+  function reset(){
+    snake=[{x:10,y:10}];
+    dir={x:1,y:0};
+    queuedDir=null;
+    score=0;
+    paused=false;
+    tickMs=110;
+    placeFood();
+    render();
+    updateUI();
+  }
+  function updateUI(){
+    scoreEl.textContent=String(score);
+    const hi=getHigh();
+    if (score>hi){ setHigh(score); highEl.textContent=String(score); }
+  }
+  function setDirection(nx, ny){
+    // prevent reversing
+    if (nx===-dir.x && ny===-dir.y) return;
+    queuedDir={x:nx,y:ny};
+  }
+  function step(){
+    if (paused) return;
+    if (queuedDir){ dir=queuedDir; queuedDir=null; }
+    const head={x:snake[0].x+dir.x, y:snake[0].y+dir.y};
+    // wrap
+    head.x = (head.x+grid)%grid;
+    head.y = (head.y+grid)%grid;
+    // collision
+    if (snake.some(s=>s.x===head.x && s.y===head.y)){
+      paused=true;
+      // game over flash
+      for (let i=0;i<2;i++){ setTimeout(()=>{ ctx.globalAlpha=0.2; render(); ctx.globalAlpha=1; }, i*120); }
+      return;
+    }
+    snake.unshift(head);
+    if (head.x===food.x && head.y===food.y){
+      score += 10;
+      // speed up slightly
+      tickMs = Math.max(65, tickMs - 2);
+      placeFood();
+      updateUI();
+      restartLoop();
+    } else {
+      snake.pop();
+    }
+    render();
+  }
+  function render(){
+    ctx.clearRect(0,0,canvas.width, canvas.height);
+
+    // subtle grid
+    ctx.globalAlpha=0.25;
+    ctx.beginPath();
+    for (let i=0;i<=grid;i++){
+      ctx.moveTo(i*size,0); ctx.lineTo(i*size,canvas.height);
+      ctx.moveTo(0,i*size); ctx.lineTo(canvas.width,i*size);
+    }
+    ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--border') || '#00ff41';
+    ctx.stroke();
+    ctx.globalAlpha=1;
+
+    // food
+    ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--accent') || '#00ccff';
+    ctx.fillRect(food.x*size+2, food.y*size+2, size-4, size-4);
+
+    // snake
+    ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--fg') || '#00ff41';
+    snake.forEach((s, i)=>{
+      const pad = i===0 ? 1 : 3;
+      ctx.fillRect(s.x*size+pad, s.y*size+pad, size-pad*2, size-pad*2);
+    });
+
+    if (paused){
+      ctx.fillStyle='rgba(0,0,0,0.55)';
+      ctx.fillRect(0, canvas.height/2-34, canvas.width, 68);
+      ctx.fillStyle=getComputedStyle(document.documentElement).getPropertyValue('--accent') || '#00ccff';
+      ctx.font='bold 18px Courier New, monospace';
+      ctx.textAlign='center';
+      ctx.fillText('PAUSED / GAME OVER', canvas.width/2, canvas.height/2-6);
+      ctx.font='14px Courier New, monospace';
+      ctx.fillText('Press R to restart', canvas.width/2, canvas.height/2+18);
+      ctx.textAlign='left';
+    }
+  }
+  function restartLoop(){
+    if (loop) clearInterval(loop);
+    loop=setInterval(step, tickMs);
+  }
+
+  // Keyboard
+  function onKey(e){
+    const k=e.key.toLowerCase();
+    if (k==='arrowup' || k==='w') setDirection(0,-1);
+    else if (k==='arrowdown' || k==='s') setDirection(0,1);
+    else if (k==='arrowleft' || k==='a') setDirection(-1,0);
+    else if (k==='arrowright' || k==='d') setDirection(1,0);
+    else if (k===' ') { paused=!paused; render(); }
+    else if (k==='r') { reset(); restartLoop(); }
+  }
+  window.addEventListener('keydown', onKey);
+
+  // Buttons
+  const byId = (id)=>document.getElementById(id);
+  byId('snkUp')?.addEventListener('click', ()=>setDirection(0,-1));
+  byId('snkDown')?.addEventListener('click', ()=>setDirection(0,1));
+  byId('snkLeft')?.addEventListener('click', ()=>setDirection(-1,0));
+  byId('snkRight')?.addEventListener('click', ()=>setDirection(1,0));
+  byId('snkPause')?.addEventListener('click', ()=>{ paused=!paused; render(); });
+  byId('snkRestart')?.addEventListener('click', ()=>{ reset(); restartLoop(); });
+
+  reset();
+  restartLoop();
+
+  // ensure theme changes repaint nicely
+  window.addEventListener('meshThemeChanged', ()=>render());
+
+  // cleanup on navigation (optional)
+  window.__snakeStop = () => { if (loop) clearInterval(loop); loop=null; window.removeEventListener('keydown', onKey); };
+}
+window.initSnakeGame = initSnakeGame;
+
+// ===================== Profile Page =====================
+async function loadMyProfile() {
+  const preview = document.getElementById('publicProfilePreview');
+  if (!preview) return;
+
+  if (!authToken) {
+    preview.innerHTML = '<p class="small-note">Login to edit your profile.</p>';
+    return;
+  }
+  try {
+    const p = await api('/api/me/profile', 'GET', null, authToken);
+    profileCache.set(p.username, { ...p, isOnline: true });
+    document.getElementById('profileDisplayName').value = p.displayName || '';
+    document.getElementById('profileBio').value = p.bio || '';
+    document.getElementById('profileRank').value = p.rank || 'Operator';
+    const badgeSel = document.getElementById('profileBadge');
+    if (badgeSel) badgeSel.value = p.badge || 'none';
+    const titleSel = document.getElementById('profileTitle');
+    if (titleSel) titleSel.value = (p.loadout && p.loadout.title) ? p.loadout.title : (p.title || 'Rookie');
+    const frameSel = document.getElementById('profileFrame');
+    if (frameSel) frameSel.value = (p.loadout && p.loadout.frame) ? p.loadout.frame : (p.frame || 'none');
+
+    // rank progress
+    try {
+      const rules = await getRankRules();
+      const prog = computeRankProgress(p.rank, p.postsCount, p.commentsCount, rules);
+      const fill = document.getElementById('rankProgressFill');
+      const txt = document.getElementById('rankProgressText');
+      if (fill) fill.style.width = `${prog.pct}%`;
+      if (txt) txt.textContent = prog.text;
+    } catch {}
+
+
+    // avatar preview
+    const box = document.getElementById('profileAvatarPreview');
+    if (box) {
+      box.innerHTML = p.avatarDataUrl ? `<img src="${p.avatarDataUrl}" style="width:140px;height:140px;object-fit:cover;" />`
+        : `<span style="color:#00cc33;">No Avatar</span>`;
+    }
+
+    await loadPublicProfile(p.username);
+  } catch (e) {
+    preview.innerHTML = `<p style="color:#ff0066;">${escapeHtml(e.message)}</p>`;
+  }
+}
+window.loadMyProfile = loadMyProfile;
+
+async function loadPublicProfile(username) {
+  const preview = document.getElementById('publicProfilePreview');
+  if (!preview) return;
+  try {
+    const p = await api(`/api/profile/${encodeURIComponent(username)}`);
+    profileCache.set(p.username, p);
+const status = document.getElementById('profileStatusChip');
+    if (status) {
+      status.innerHTML = `${p.isOnline ? '🟢 online' : '⚪ offline'} <span class="small-note" style="margin-left:8px;">last: ${p.lastActive ? new Date(p.lastActive).toLocaleString() : '-'}</span>`;
+    }
+
+    const avatar = p.avatarDataUrl ? `<img src="${p.avatarDataUrl}" style="width:64px;height:64px;border-radius:16px;border:1px solid rgba(0,255,65,0.35);object-fit:cover;" />` : '';
+    preview.innerHTML = `
+      <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
+        ${avatar || `<div style="width:64px;height:64px;border-radius:16px;border:1px solid rgba(0,255,65,0.35);display:flex;align-items:center;justify-content:center;">${avatarHTML(p.username)}</div>`}
+        <div>
+          <div style="color:#00ccff; font-weight:800; font-size:1.2em;">${escapeHtml(p.displayName || p.username)}</div>
+          <div class="small-note">@${escapeHtml(p.username)} • ${escapeHtml(p.rank || 'Operator')} • Rep ${Number(p.reputation||0)}</div>
+          <div class="small-note">Loadout: <span style="color:var(--accent); font-weight:700;">${escapeHtml((p.loadout&&p.loadout.title)||p.title||'Rookie')}</span></div>
+          <div style="margin-top:6px;">${escapeHtml(p.bio || '')}</div>
+        </div>
+      </div>
+    `;
+  } catch (e) {
+    preview.innerHTML = `<p style="color:#ff0066;">${escapeHtml(e.message)}</p>`;
+  }
+}
+window.loadPublicProfile = loadPublicProfile;
+
+async function saveProfile() {
+  if (!authToken) return alert('Login required');
+  const displayName = (document.getElementById('profileDisplayName')?.value || '').trim();
+  const bio = (document.getElementById('profileBio')?.value || '').trim();
+  try {
+    const badge = (document.getElementById('profileBadge')?.value || 'none');
+    const title = (document.getElementById('profileTitle')?.value || 'Rookie');
+    const frame = (document.getElementById('profileFrame')?.value || 'none');
+    await api('/api/me/profile', 'PUT', { displayName, bio, badge, loadout: { title, frame } }, authToken);
+    profileCache.clear();
+    alert('Profile saved.');
+    loadMyProfile();
+  } catch (e) { alert(e.message); }
+}
+window.saveProfile = saveProfile;
+
+async function uploadAvatar() {
+  if (!authToken) return alert('Login required');
+  const file = document.getElementById('avatarFile')?.files?.[0];
+  if (!file) return alert('Choose an image first');
+  if (file.size > 900_000) return alert('Please use an image under ~900KB (compress it).');
+
+  const reader = new FileReader();
+  reader.onload = async () => {
+    try {
+      const avatarDataUrl = reader.result;
+      await api('/api/me/profile', 'PUT', { avatarDataUrl }, authToken);
+      profileCache.clear();
+      alert('Avatar uploaded.');
+      loadMyProfile();
+      loadBlogPosts();
+    } catch (e) { alert(e.message); }
+  };
+  reader.readAsDataURL(file);
+}
+window.uploadAvatar = uploadAvatar;
+
+async function clearAvatar() {
+  if (!authToken) return alert('Login required');
+  try {
+    await api('/api/me/profile', 'PUT', { avatarDataUrl: '' }, authToken);
+    profileCache.clear();
+    loadMyProfile();
+    loadBlogPosts();
+  } catch (e) { alert(e.message); }
+}
+window.clearAvatar = clearAvatar;
+
+
+// ===================== Theme Switcher =====================
+
+function setTheme(name){
+  const body = document.body;
+  body.classList.remove('theme-matrix','theme-neonpink','theme-iceblue','theme-amber');
+  const cls = name === 'neonpink' ? 'theme-neonpink' :
+              name === 'iceblue' ? 'theme-iceblue' :
+              name === 'amber' ? 'theme-amber' : 'theme-matrix';
+  body.classList.add(cls);
+  localStorage.setItem('theme', name);
+  window.dispatchEvent(new Event('meshThemeChanged'));
+}
+window.setTheme = setTheme;
+
+function initTheme(){
+  const saved = localStorage.getItem('theme') || 'matrix';
+  const sel = document.getElementById('themeSelect');
+  if (sel) sel.value = saved;
+
+  // Apply saved theme immediately on load (so it persists)
+  setTheme(saved);
+
+  const btn = document.getElementById('applyThemeBtn');
+  if (btn && sel){
+    btn.addEventListener('click', () => setTheme(sel.value));
+  }
+}
+window.addEventListener('load', initTheme);
+
+
+// ===================== Meshtastic In-Page Tabs =====================
+function switchMeshtasticTab(tabId){
+  if (tabId==='tab-wiki') { renderWiki('wikiContentMesh'); }
+
+  document.querySelectorAll('#meshtasticPanels .mesh-tab').forEach(p => p.style.display = 'none');
+  const target = document.getElementById(tabId);
+  if (target) target.style.display = 'block';
+
+  // Optional: highlight buttons (by onclick match)
+  const page = document.getElementById('features');
+  if (page){
+    page.querySelectorAll('button.btn').forEach(b => b.classList.remove('tab-active'));
+    page.querySelectorAll('button.btn').forEach(b => {
+      if ((b.getAttribute('onclick')||'').includes(`'${tabId}'`)) b.classList.add('tab-active');
+    });
+  }
+}
+window.switchMeshtasticTab = switchMeshtasticTab;
+
+// ===================== Matrix Rain Background =====================
+function startMatrixRain(){
+  const canvas = document.getElementById('matrix-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+
+  const fontSize = 14;
+  const chars = 'アイウエオカキクケコサシスセソタチツテトナニヌネノ0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ#$%&*+-';
+  let columns = 0;
+  let drops = [];
+  let rafId = null;
+
+  function resize(){
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    columns = Math.floor(canvas.width / fontSize);
+    drops = new Array(columns).fill(1);
+  }
+
+  function getThemeColor(){
+    const fg = getComputedStyle(document.body).getPropertyValue('--fg').trim();
+    return fg || '#00ff41';
+  }
+
+  function draw(){
+    // Slightly transparent to create trailing effect
+    ctx.fillStyle = 'rgba(0,0,0,0.08)';
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+
+    ctx.font = fontSize + "px 'Courier New', monospace";
+    ctx.fillStyle = getThemeColor();
+
+    for (let i = 0; i < drops.length; i++){
+      const text = chars.charAt(Math.floor(Math.random() * chars.length));
+      ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+
+      if (drops[i] * fontSize > canvas.height && Math.random() > 0.975){
+        drops[i] = 0;
+      }
+      drops[i]++;
+    }
+    rafId = requestAnimationFrame(draw);
+  }
+
+  // Prevent multiple instances
+  if (window.__matrixRainStop) window.__matrixRainStop();
+  window.__matrixRainStop = () => { if (rafId) cancelAnimationFrame(rafId); rafId=null; };
+
+  resize();
+  window.addEventListener('resize', resize);
+  draw();
+}
+window.startMatrixRain = startMatrixRain;
+
+
+
+// ===================== Wiki Page =====================
+
+function wikiScroll(id){
+  const el = document.getElementById(id);
+  if (el) el.scrollIntoView({ behavior:'smooth', block:'start' });
+}
+window.wikiScroll = wikiScroll;
+
+function renderWiki(targetId='wikiContentMesh'){
+  const box = document.getElementById(targetId);
+  if (!box) return;
+
+  box.innerHTML = `
+    <div class="card id-card" id="wiki-channels">
+      <div style="position:relative; z-index:1;">
+        <h3 style="color:var(--accent); margin-bottom:8px;">Channels & Encryption</h3>
+        <div class="small-note">Primary channel + PSK must match to talk. Private channels use a PSK (AES) and optional uplink/downlink when bridging (MQTT).</div>
+        <ul style="margin-top:10px; line-height:1.5;">
+          <li>Keep your group on the same channel name + PSK for reliable comms.</li>
+          <li>Use channel uplink/downlink carefully if bridging to MQTT.</li>
+          <li>Location precision and other channel options can reduce data usage.</li>
+        </ul>
+        <div class="small-note" style="margin-top:10px;">
+          Official docs:
+          <a href="https://meshtastic.org/docs/configuration/radio/channels/" target="_blank" rel="noopener">Channel configuration</a> •
+          <a href="https://meshtastic.org/docs/overview/encryption/" target="_blank" rel="noopener">Encryption overview</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="card id-card" id="wiki-lora" style="margin-top:12px;">
+      <div style="position:relative; z-index:1;">
+        <h3 style="color:var(--accent); margin-bottom:8px;">LoRa Settings</h3>
+        <div class="small-note">Region + preset matter. Presets like LongFast are common defaults; denser meshes may benefit from faster presets.</div>
+        <ul style="margin-top:10px; line-height:1.5;">
+          <li>Set the correct region (legal TX power/frequency).</li>
+          <li>Preset determines bandwidth / spread factor / coding rate.</li>
+          <li>Max hops controls how far packets repeat.</li>
+        </ul>
+        <div class="small-note" style="margin-top:10px;">
+          Official docs:
+          <a href="https://meshtastic.org/docs/configuration/radio/" target="_blank" rel="noopener">Radio configuration</a> •
+          <a href="https://meshtastic.org/docs/configuration/tips/" target="_blank" rel="noopener">Configuration tips</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="card id-card" id="wiki-mqtt" style="margin-top:12px;">
+      <div style="position:relative; z-index:1;">
+        <h3 style="color:var(--accent); margin-bottom:8px;">MQTT Bridging</h3>
+        <div class="small-note">Bridge your mesh over the internet (optional). Enable MQTT module and per-channel uplink/downlink settings.</div>
+        <ul style="margin-top:10px; line-height:1.5;">
+          <li>Enable MQTT module in settings.</li>
+          <li>Enable channel uplink/downlink for the channels you want bridged.</li>
+          <li>Public MQTT exists but has restrictions for stability.</li>
+        </ul>
+        <div class="small-note" style="margin-top:10px;">
+          Official docs:
+          <a href="https://meshtastic.org/docs/configuration/module/mqtt/" target="_blank" rel="noopener">MQTT module configuration</a> •
+          <a href="https://meshtastic.org/docs/software/integrations/mqtt/" target="_blank" rel="noopener">MQTT integration overview</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="card id-card" id="wiki-flash" style="margin-top:12px;">
+      <div style="position:relative; z-index:1;">
+        <h3 style="color:var(--accent); margin-bottom:8px;">Flashing Firmware</h3>
+        <div class="small-note">Recommended: Web Flasher. CLI flashing is also supported for ESP32.</div>
+        <ul style="margin-top:10px; line-height:1.5;">
+          <li>Web Flasher: plug in device → open flasher → follow prompts.</li>
+          <li>CLI: download firmware and use the flashing script for your chip.</li>
+          <li>Note: WebUSB flashing works best in Chrome/Edge.</li>
+        </ul>
+        <div class="small-note" style="margin-top:10px;">
+          Official:
+          <a href="https://meshtastic.org/docs/getting-started/flashing-firmware/esp32/web-flasher/" target="_blank" rel="noopener">Web flasher guide</a> •
+          <a href="https://flasher.meshtastic.org" target="_blank" rel="noopener">Open Web Flasher</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="card id-card" id="wiki-tips" style="margin-top:12px;">
+      <div style="position:relative; z-index:1;">
+        <h3 style="color:var(--accent); margin-bottom:8px;">Configuration Tips</h3>
+        <ul style="margin-top:10px; line-height:1.5;">
+          <li>Nodes can rebroadcast if modem settings match (depends on roles/settings).</li>
+          <li>Changing presets can help reduce congestion in busy meshes.</li>
+          <li>Keep utilization low for reliability.</li>
+        </ul>
+        <div class="small-note" style="margin-top:10px;">
+          Official docs:
+          <a href="https://meshtastic.org/docs/configuration/tips/" target="_blank" rel="noopener">Tips & best practices</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="card id-card" id="wiki-youtube" style="margin-top:12px;">
+      <div style="position:relative; z-index:1;">
+        <h3 style="color:var(--accent); margin-bottom:8px;">YouTube: Quick Learning Links</h3>
+        <div class="small-note">Hand-picked videos for flashing + first setup (opens in a new tab).</div>
+        <ul style="margin-top:10px; line-height:1.6;">
+          <li><a href="https://www.youtube.com/watch?v=EOybrvcDhow" target="_blank" rel="noopener">First steps guide to flashing firmware (Heltec V3)</a></li>
+          <li><a href="https://www.youtube.com/watch?v=Euw9ppwkbxQ" target="_blank" rel="noopener">How to flash Meshtastic firmware using the Web Flasher</a></li>
+          <li><a href="https://www.youtube.com/watch?v=WYhKoSSUeR4" target="_blank" rel="noopener">Web Flasher guide (quick & easy)</a></li>
+          <li><a href="https://www.youtube.com/watch?v=FON-KYBv0fg" target="_blank" rel="noopener">Meshtastic made easy: flashing + app setup</a></li>
+        </ul>
+      </div>
+    </div>
+  `;
+}
+window.addEventListener('load', renderWiki);
+
+// When navigating to wiki page, ensure it renders (in case loaded late)
+const _origShowPage = window.showPage;
+window.showPage = function(pageId){
+  _origShowPage(pageId);
+};
+
+
+// ===================== Reporting / Moderation =====================
+async function reportPost(postId){
+  if (!authToken) return alert('Login required');
+  const reason = prompt('Report reason (optional):') || '';
+  try{
+    await api('/api/report','POST',{ kind:'post', postId, reason }, authToken);
+    alert('Report submitted.');
+  }catch(e){ alert(e.message); }
+}
+window.reportPost = reportPost;
+
+async function reportComment(postId, commentId){
+  if (!authToken) return alert('Login required');
+  const reason = prompt('Report reason (optional):') || '';
+  try{
+    await api('/api/report','POST',{ kind:'comment', postId, commentId, reason }, authToken);
+    alert('Report submitted.');
+  }catch(e){ alert(e.message); }
+}
+window.reportComment = reportComment;
+
+async function adminLoadFlags(){
+  if (!currentIsAdmin || !authToken) return;
+  const box = document.getElementById('adminFlagsList');
+  if (!box) return;
+  box.innerHTML = 'Loading...';
+  try{
+    const flags = await api('/api/admin/flags','GET',null,authToken);
+    if (!flags || flags.length===0){
+      box.innerHTML = '<div class="small-note">No reports. Clean air. 🧼</div>';
+      return;
+    }
+    box.innerHTML = flags.map(f=>{
+      return `
+        <div style="border-bottom:1px solid rgba(0,255,65,.18); padding:10px 0;">
+          <div class="user-chip">🚩 ${escapeHtml(f.kind)} • id ${f.id}</div>
+          <div class="small-note" style="margin-top:8px;">Reporter: ${escapeHtml(f.reporter)} • ${new Date(f.timestamp).toLocaleString()}</div>
+          <div style="margin-top:8px;">Target: Post ${f.postId||'-'} ${f.commentId?`• Comment ${f.commentId}`:''}</div>
+          <div class="small-note" style="margin-top:8px;">Reason: ${escapeHtml(f.reason||'')}</div>
+          <button class="btn btn-danger" style="margin-top:10px; padding:4px 10px;" onclick="adminClearFlag(${f.id})">Clear</button>
+        </div>
+      `;
+    }).join('');
+  }catch(e){
+    box.innerHTML = `<span style="color:var(--hot);">${escapeHtml(e.message)}</span>`;
+  }
+}
+window.adminLoadFlags = adminLoadFlags;
+
+async function adminClearFlag(id){
+  if (!currentIsAdmin || !authToken) return;
+  try{
+    await api(`/api/admin/flags/${id}`,'DELETE',null,authToken);
+    adminLoadFlags();
+  }catch(e){ alert(e.message); }
+}
+window.adminClearFlag = adminClearFlag;
+
+
+window.addEventListener('load', startMatrixRain);
+
+// ===================== Boot Auth on Load =====================
+async function bootstrapAuth() {
+  // Always load posts list (public)
+  try { await loadBlogPosts(); } catch (e) { /* ignore */ }
+
+  if (!authToken || !currentUser) return; // not logged in
+
+  // Verify token is still valid; if not, clear and stay logged out
+  try {
+    await api('/api/me/profile', 'GET', null, authToken);
+    showLoggedInUI();
+    // If admin, preload admin panels
+    if (currentIsAdmin) {
+      try { adminLoadUsers(); adminLoadStats(); adminLoadRankProgress(); adminLoadFlags(); } catch(e) {}
+    }
+  } catch (e) {
+    // Token invalid/expired
+    authToken = null; currentUser = null; currentIsAdmin = false;
+    localStorage.removeItem('authToken');
+    localStorage.removeItem('currentUser');
+    localStorage.removeItem('currentIsAdmin');
+  }
+}
+
+document.addEventListener('DOMContentLoaded', bootstrapAuth);
+
+</script>
+<div class="page" id="profile">
+<h2 style="color:#00ccff; margin-bottom:10px;">User Profile</h2>
+<div class="terminal-box">
+<div class="terminal-header">profile.settings</div>
+<div style="display:flex; gap:14px; align-items:flex-start; flex-wrap:wrap;">
+<div style="min-width:220px;">
+<div id="profileAvatarPreview" style="width:140px; height:140px; border-radius:18px; border:1px solid rgba(0,255,65,0.35); overflow:hidden; background:rgba(0,0,0,0.25); display:flex; align-items:center; justify-content:center;">
+<span style="color:#00cc33;">No Avatar</span>
+</div>
+<div class="small-note">Upload a profile picture (PNG/JPG). Stored locally on your server.</div>
+<input accept="image/*" id="avatarFile" style="margin-top:10px;" type="file">
+<button class="btn" onclick="uploadAvatar()" style="margin-top:10px;">Upload Avatar</button>
+<button class="btn btn-danger" onclick="clearAvatar()" style="margin-top:10px;">Remove Avatar</button>
+</input></div>
+<div style="flex:1; min-width:260px;">
+<div class="input-row">
+<input id="profileDisplayName" placeholder="Display name" type="text">
+<input disabled="" id="profileRank" placeholder="Rank (auto/admin-set)" type="text">
+<select class="theme-select" id="profileBadge" style="max-width:260px;">
+<option value="none">No Badge</option>
+<option value="rocket">🚀 Rocket</option>
+<option value="antenna">📡 Antenna</option>
+<option value="bolt">⚡ Bolt</option>
+<option value="satellite">🛰️ Satellite</option>
+<option value="skull">💀 Skull</option>
+<option value="duck">🦆 Rubber Duck</option>
+<option value="star">⭐ Star</option>
+<option value="fox">🦊 Fox</option>
+</select>
+<select class="theme-select" id="profileTitle" style="max-width:260px;">
+  <option value="Rookie">🏷️ Rookie</option>
+  <option value="Operator">🧰 Operator</option>
+  <option value="Relay Runner">🛰️ Relay Runner</option>
+  <option value="Packet Wizard">🧙 Packet Wizard</option>
+  <option value="Night Shift">🌙 Night Shift</option>
+  <option value="Cyber Wanderer">🕶️ Cyber Wanderer</option>
+</select>
+<select class="theme-select" id="profileFrame" style="max-width:260px;">
+  <option value="none">Frame: None</option>
+  <option value="neon">Frame: Neon</option>
+  <option value="glitch">Frame: Glitch</option>
+  <option value="plasma">Frame: Plasma</option>
+</select>
+</input></input></div>
+<div class="input-row">
+<input id="profileBio" placeholder="Bio (max 280 chars)" style="flex:1; min-width:240px;" type="text"/>
+<button class="btn" onclick="saveProfile()">Save Profile</button>
+</div>
+<div style="margin-top:12px;">
+<span class="user-chip" id="profileStatusChip">⚪ offline</span>
+<span class="user-chip" style="margin-left:8px;">
+</span></div>
+</div>
+</div>
+<div class="terminal-box" style="margin-top:14px;">
+<div class="terminal-header">public.profile.preview</div>
+<div class="id-card ${((p.loadout&&p.loadout.frame)||p.frame||"none")==="none"?"":"frame-"+escapeHtml((p.loadout&&p.loadout.frame)||p.frame)}" id="publicProfilePreview" style="padding:12px;"></div>
+</div>
+</div>
+
+</body>
+</html>

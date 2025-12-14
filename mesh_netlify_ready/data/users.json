@@ -1,0 +1,14 @@
+{
+  "wdblack": {
+    "password": "$2a$10$WNXbtDmqHi5rVGKAMxoixuKn5rDBv.dEuzqq3ykhSlSyA3MbbnXoW",
+    "joined": "2025-12-13T21:59:22.996Z",
+    "isAdmin": true,
+    "lastActive": "2025-12-13T23:24:29.083Z"
+  },
+  "testuser": {
+    "password": "$2a$10$S1gjEp4HYC6ZweR4NO/MQON3DEAp5PdQ20h7VlN5sMZHSF4dbicUi",
+    "joined": "2025-12-13T23:02:57.349Z",
+    "isAdmin": false,
+    "lastActive": "2025-12-13T23:03:07.333Z"
+  }
+}

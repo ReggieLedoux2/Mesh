@@ -1,0 +1,10 @@
+{
+  "relay": {
+    "minPosts": 3,
+    "minComments": 5
+  },
+  "gateway": {
+    "minPosts": 10,
+    "minComments": 20
+  }
+}
